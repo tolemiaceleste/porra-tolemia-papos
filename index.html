@@ -608,8 +608,11 @@
           if (partidoPrevio && data.partidos.some(p => p.nombre === partidoPrevio)) {
             els.selectPartido.value = partidoPrevio;
           } else {
-            const ultimoIniciado = data.partidos.findLast(p => p.iniciado);
-            if (ultimoIniciado) els.selectPartido.value = ultimoIniciado.nombre;
+            const margenMs = 18 * 60 * 60 * 1000;
+            const ahora = Date.now();
+            const partidoActual = data.partidos.find(p => (p.fechaMs + margenMs) > ahora)
+              || data.partidos[data.partidos.length - 1];
+            if (partidoActual) els.selectPartido.value = partidoActual.nombre;
           }
         }
 
@@ -710,22 +713,12 @@
 
         els.marcadorBox.hidden = false;
         if (!partidoObj.iniciado) {
-          els.marcadorBox.textContent = 'Comezo: ' + partidoObj.fechaTexto;
-          const n = partidoObj.totalPorras || 0;
-          const txtPorras = n === 1 ? 'Hai 1 porra rexistrada.' : 'Hai ' + n + ' porras rexistradas.';
-          els.tablaPartido.replaceChildren(el(
-            'div', { className: 'locked-box' },
-            el('div', { className: 'lock-icon', 'aria-hidden': 'true' }, '🔒'),
-            el('strong', null, 'Pronósticos ocultos ata o inicio do partido'),
-            el('p', null, txtPorras + ' Poderanse ver a partir do ' + partidoObj.fechaTexto + '.')
-          ));
-          if (tabActiva === 'partidos') resaltarCoincidencias(null, '');
-          return;
+          els.marcadorBox.textContent = 'Comezo: ' + partidoObj.fechaTexto + ' · Porra aberta';
+        } else if (partidoObj.jugado) {
+          els.marcadorBox.textContent = 'Resultado oficial: ' + partidoObj.golesLocalReal + ' - ' + partidoObj.golesVisitanteReal;
+        } else {
+          els.marcadorBox.textContent = 'Partido iniciado · Pendente de resultado oficial';
         }
-
-        els.marcadorBox.textContent = partidoObj.jugado
-          ? 'Resultado oficial: ' + partidoObj.golesLocalReal + ' - ' + partidoObj.golesVisitanteReal
-          : 'Partido iniciado · Pendente de resultado oficial';
 
         const lista = ((DATA.porrasPorPartido && DATA.porrasPorPartido[nombrePartido]) || [])
           .filter(r => !filtro || r.nombre.toLowerCase().includes(filtro));
